@@ -236,7 +236,7 @@
    var the_ = ds.map(function (o, i) { return the(o, i + 1); });
    var trong = the_.reduce(function (s, x) { return s + x.trong; }, 0), soAnh = Math.ceil(ds.length / MOI_ANH);
    var dsMoi = ds.filter(function (o) { return o.moi === 'MOI' || o.moi === 'THANG'; });   // Chị 11/11: tính theo LẦN ĐẦU GẶP TRONG THÁNG   // 11/11 Chị: ghi số + TÊN khách gặp lần đầu để làm việc với NV
-   if (dsMoi.length) doiChieu += (doiChieu ? '<br>' : '') + 'Khách gặp lần đầu trong tháng: ' + dsMoi.length + ' — ' + dsMoi.map(function (o) { return esc(o['TÊN ĐẠI LÝ'] || o['SỐ ĐIỆN THOẠI']); }).join(', ');
+   if (dsMoi.length) doiChieu += (doiChieu ? '<br>' : '') + (dsMoi.some(function (o) { return o.moi === 'THANG'; }) ? 'Khách gặp lần đầu trong tháng: ' : 'Khách mới, gặp lần đầu: ') + dsMoi.length + ' — ' + dsMoi.map(function (o) { return esc(o['TÊN ĐẠI LÝ'] || o['SỐ ĐIỆN THOẠI']); }).join(', ');
    var khuon = '';
    for (var p = 0; p < soAnh; p++) {
      khuon += '<div class="anh" id="anh' + p + '"><div class="top"><h2>BÁO CÁO KẾT QUẢ NGÀY ' + dd(ngay) + ' · ' + esc(d.ten).toUpperCase() + '</h2>' +
@@ -281,7 +281,8 @@
    dungAnh(0, soAnh, ngay, DANG);
  }
 
- /** Dựng lần lượt từng ảnh PNG (để sẵn, bấm GỬI là chia sẻ ngay cả bộ). */
+ /** Dựng lần lượt từng ảnh JPG nhẹ (để sẵn, bấm GỬI là chia sẻ ngay cả bộ).
+  *  30/12/2026 Chị duyệt: PNG nặng làm Zalo trên iPhone báo "Có lỗi xảy ra" khi nhận 3 ảnh -> đổi JPG 0,85 (nhẹ ~4-5 lần, chữ vẫn rõ). */
  function dungAnh(p, soAnh, ngay, lan) {
    if (lan !== DANG) return;
    if (p >= soAnh) {
@@ -292,10 +293,10 @@
    html2canvas($('anh' + p), { scale: 2, backgroundColor: '#eef1f4', logging: false }).then(function (cv) {
      cv.toBlob(function (b) {
        if (lan !== DANG) return;
-       TEP.push(new File([b], (KH ? 'ke-hoach-' : 'bao-cao-') + ngay + '-' + (p + 1) + '.png', { type: 'image/png' }));
+       TEP.push(new File([b], (KH ? 'ke-hoach-' : 'bao-cao-') + ngay + '-' + (p + 1) + '.jpg', { type: 'image/jpeg' }));
        var im = new Image(); im.src = URL.createObjectURL(b); im.alt = 'Ảnh ' + (p + 1); $('xem').appendChild(im);
        dungAnh(p + 1, soAnh, ngay, lan);
-     }, 'image/png');
+     }, 'image/jpeg', 0.85);
    }, function () { $('tb').innerHTML = '<span class="loi">Không dựng được ảnh. Bấm ↻ thử lại.</span>'; });
  }
 
@@ -303,6 +304,7 @@
    if (!TEP.length) return;
    if (navigator.canShare && navigator.canShare({ files: TEP })) {
      navigator.share({ files: TEP, title: 'Báo cáo ngày' }).catch(function () {});
+     $('tb').innerHTML = 'Nếu Zalo báo <b>"Có lỗi xảy ra"</b>: bấm giữ từng ảnh bên dưới → <b>Lưu ảnh</b> (hoặc Thêm vào Ảnh), rồi mở nhóm Zalo gửi ảnh từ thư viện.';
    } else {
      $('tb').innerHTML = '<span class="loi">Máy này không gửi được nhiều ảnh một lần.</span> Bấm giữ từng ảnh bên dưới → <b>Lưu ảnh</b>, rồi gửi vào nhóm Zalo.';
    }
